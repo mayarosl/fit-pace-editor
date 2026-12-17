@@ -1,15 +1,15 @@
-@use 'variables' as *;
+@use '../app-variables' as *;
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 24px;
+  padding: $space-md $space-xl;
   border: none;
   border-radius: $radius-sm;
   background: $color-primary;
-  color: white;
-  font-weight: 500;
+  color: $color-on-primary;
+  font-weight: $font-weight-medium;
   cursor: pointer;
   transition: background-color 0.2s;
 

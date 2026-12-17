@@ -1,12 +1,9 @@
 <template>
   <main class="app">
-  <h1>FIT Pace Editor</h1>
-  <p>Редактор темпа беговых тренировок</p>
+    <h1>FIT Pace Editor</h1>
+    <p class="text-secondary">Редактор темпа беговых тренировок</p>
 
-    <FitFileUpload
-        v-if="!fitData"
-        @decoded="handleDecoded"
-    />
+    <FitFileUpload v-if="!fitData" @decoded="handleDecoded" />
 
     <template v-else>
       <button class="button" @click="fitData = null">
@@ -14,13 +11,13 @@
       </button>
 
       <FitActivitySummary
-          v-if="fitData.messages.sessionMesgs?.[0]"
-          :session="fitData.messages.sessionMesgs[0]"
+        v-if="fitData.messages.sessionMesgs?.[0]"
+        :session="fitData.messages.sessionMesgs[0]"
       />
 
       <FitDataViewer :data="fitData.messages" />
     </template>
-</main>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -38,23 +35,13 @@ const handleDecoded = (result: ReturnType<typeof decodeFit>) => {
 </script>
 
 <style scoped lang="scss">
-@use './styles/variables' as *;
-
 .app {
   max-width: $container-width;
   margin: 0 auto;
-  padding: 40px 24px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  color: $color-primary;
+  padding: $space-3xl $space-xl;
 }
 
 p {
-  margin: 8px 0 32px;
-  color: $color-text-secondary;
+  margin: $space-sm 0 $space-2xl;
 }
 </style>

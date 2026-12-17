@@ -1,22 +1,24 @@
 <template>
   <div class="activity-summary">
-    <div class="activity-summary__card">
-      <span class="activity-summary__label">Дистанция</span>
-      <span class="activity-summary__value">
+    <div class="activity-summary__card card">
+      <span class="activity-summary__label text-secondary">Дистанция</span>
+      <span class="activity-summary__value text-highlight">
         {{ session.totalDistance }}
       </span>
     </div>
 
-    <div class="activity-summary__card">
-      <span class="activity-summary__label">Длительность</span>
-      <span class="activity-summary__value">
+    <div class="activity-summary__card card">
+      <span class="activity-summary__label text-secondary">Длительность</span>
+      <span class="activity-summary__value text-highlight">
         {{ session.totalTimerTime }}
       </span>
     </div>
 
-    <div class="activity-summary__card">
-      <span class="activity-summary__label">Средняя скорость</span>
-      <span class="activity-summary__value">
+    <div class="activity-summary__card card">
+      <span class="activity-summary__label text-secondary"
+        >Средняя скорость</span
+      >
+      <span class="activity-summary__value text-highlight">
         {{ session.enhancedAvgSpeed }}
       </span>
     </div>
@@ -27,7 +29,7 @@
 import type { decodeFit } from '../services/fitDecoder'
 
 type Session = NonNullable<
-    ReturnType<typeof decodeFit>['messages']['sessionMesgs']
+  ReturnType<typeof decodeFit>['messages']['sessionMesgs']
 >[number]
 
 defineProps<{
@@ -36,38 +38,29 @@ defineProps<{
 </script>
 
 <style scoped lang="scss">
-@use '../styles/variables' as *;
-
 .activity-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 24px 0;
+  gap: $space-lg;
+  margin: $space-xl 0;
 
   &__card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 24px;
-    background: $color-surface;
-    border: 1px solid $color-border;
-    border-radius: $radius-lg;
+    gap: $space-sm;
+    padding: $space-xl;
   }
 
   &__label {
-    font-size: 0.875rem;
-    color: $color-text-secondary;
+    font-size: $font-size-sm;
   }
 
   &__value {
-    font-size: 2rem;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: $color-primary;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: $breakpoint-mobile) {
   .activity-summary {
     grid-template-columns: 1fr;
   }

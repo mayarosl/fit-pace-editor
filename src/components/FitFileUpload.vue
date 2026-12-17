@@ -1,18 +1,14 @@
 <template>
-  <div class="file-upload">
+  <div class="card file-upload">
     <h2>Загрузите FIT-файл</h2>
 
     <label class="button file-upload__button">
       Выбрать файл
 
-      <input
-          type="file"
-          accept=".fit"
-          @change="handleFileChange"
-      />
+      <input type="file" accept=".fit" @change="handleFileChange" />
     </label>
 
-    <span class="file-upload__hint">
+    <span class="file-upload__hint text-secondary">
       Файл обрабатывается локально в браузере
     </span>
   </div>
@@ -39,27 +35,17 @@ const handleFileChange = async (event: Event) => {
 </script>
 
 <style scoped lang="scss">
-@use '../styles/variables' as *;
-
 .file-upload {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48px 24px;
-  background: $color-surface;
-  border: 1px dashed $color-primary;
-  border-radius: $radius-lg;
+  padding: $space-4xl $space-xl;
+  border-style: dashed;
+  border-color: $color-primary;
   text-align: center;
 
   h2 {
-    margin: 0;
-    margin: 8px 0 24px;
-    font-size: 22px;
-  }
-
-  p {
-    margin: 8px 0 24px;
-    color: $color-text-secondary;
+    margin: $space-sm 0 $space-xl;
   }
 
   &__button {
@@ -75,9 +61,8 @@ const handleFileChange = async (event: Event) => {
   }
 
   &__hint {
-    margin-top: 16px;
-    font-size: 13px;
-    color: $color-text-secondary;
+    margin-top: $space-lg;
+    font-size: $font-size-xs;
   }
 }
 </style>

@@ -1,16 +1,8 @@
 <template>
-  <details
-      v-for="(messages, name) in data"
-      :key="name"
-  >
-    <summary>
-      {{ name }} — {{ messages?.length ?? 0 }}
-    </summary>
+  <details v-for="(messages, name) in data" :key="name">
+    <summary>{{ name }} — {{ messages?.length ?? 0 }}</summary>
 
-    <details
-        v-for="(message, index) in messages"
-        :key="index"
-    >
+    <details v-for="(message, index) in messages" :key="index">
       <summary>Message {{ index }}</summary>
 
       <pre>{{ message }}</pre>
@@ -26,13 +18,13 @@ defineProps<{
 }>()
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 details > details {
-  margin-left: 24px;
+  margin-left: $space-xl;
 }
 
 summary {
   cursor: pointer;
-  padding: 4px 0;
+  padding: $space-xs 0;
 }
 </style>
