@@ -9,3 +9,6 @@
 
 # FIT activity files
 *.[fF][iI][tT]
+
+# Node.js
+node_modules/
