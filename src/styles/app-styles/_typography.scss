@@ -1,0 +1,20 @@
+@use '../app-variables' as *;
+
+h1 {
+  margin: 0;
+}
+
+h1,
+.text-highlight {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-primary;
+}
+
+h2 {
+  font-size: $font-size-lg;
+}
+
+.text-secondary {
+  color: $color-text-secondary;
+}

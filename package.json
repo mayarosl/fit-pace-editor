@@ -2,9 +2,15 @@
   "name": "fit-pace-editor",
   "version": "0.1.0",
   "description": "Tool for correcting treadmill running pace and interval data in Garmin FIT files",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "type-check": "vue-tsc -b",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prettier:write": "prettier --write .",
+    "prettier:check": "prettier --check ."
   },
   "repository": {
     "type": "git",
@@ -20,6 +26,23 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@garmin/fitsdk": "^21.223.0"
+    "@garmin/fitsdk": "^21.223.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "sass": "^1.109.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^3.4.2"
   }
 }

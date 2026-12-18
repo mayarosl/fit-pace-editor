@@ -1,0 +1,25 @@
+@use '../app-variables' as *;
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-md $space-xl;
+  border: none;
+  border-radius: $radius-sm;
+  background: $color-primary;
+  color: $color-on-primary;
+  font-weight: $font-weight-medium;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background: $color-primary-hover;
+  }
+
+  &:focus-visible,
+  &:focus-within {
+    outline: 2px solid $color-primary;
+    outline-offset: 3px;
+  }
+}
