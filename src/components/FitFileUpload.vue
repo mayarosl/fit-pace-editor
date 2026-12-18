@@ -37,6 +37,14 @@ const handleFileChange = async (event: Event) => {
   errorMessage.value = ''
   input.value = ''
 
+  console.log(file.size)
+
+  if (file.size === 0) {
+    errorMessage.value = 'Файл пуст'
+    return
+  }
+
+
   try {
     const buffer = await file.arrayBuffer()
     const result = decodeFit(buffer)
