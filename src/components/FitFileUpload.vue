@@ -8,6 +8,10 @@
       <input type="file" accept=".fit" @change="handleFileChange" />
     </label>
 
+    <p v-if="errorMessage" role="alert">
+      {{ errorMessage }}
+    </p>
+
     <span class="file-upload__hint text-secondary">
       Файл обрабатывается локально в браузере
     </span>
@@ -15,11 +19,14 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { decodeFit } from '../services/fitDecoder'
 
 const emit = defineEmits<{
   decoded: [result: ReturnType<typeof decodeFit>]
 }>()
+
+const errorMessage = ref('')
 
 const handleFileChange = async (event: Event) => {
   const input = event.target as HTMLInputElement
@@ -27,10 +34,22 @@ const handleFileChange = async (event: Event) => {
 
   if (!file) return
 
-  const buffer = await file.arrayBuffer()
-  const result = decodeFit(buffer)
+  errorMessage.value = ''
+  input.value = ''
 
-  emit('decoded', result)
+  try {
+    const buffer = await file.arrayBuffer()
+    const result = decodeFit(buffer)
+
+    if (result.errors.length > 0) {
+      errorMessage.value = 'Не удалось декодировать FIT-файл, выберите другой'
+      return
+    }
+
+    emit('decoded', result)
+  } catch {
+    errorMessage.value = 'Не удалось обработать FIT-файл'
+  }
 }
 </script>
 
