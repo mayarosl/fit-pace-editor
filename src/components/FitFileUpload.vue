@@ -23,7 +23,11 @@ import { ref } from 'vue'
 import { decodeFit } from '../services/fitDecoder'
 
 const emit = defineEmits<{
-  decoded: [result: ReturnType<typeof decodeFit>]
+  decoded: [
+    result: ReturnType<typeof decodeFit>,
+    buffer: ArrayBuffer,
+    name: string,
+  ]
 }>()
 
 const errorMessage = ref('')
@@ -37,13 +41,10 @@ const handleFileChange = async (event: Event) => {
   errorMessage.value = ''
   input.value = ''
 
-  console.log(file.size)
-
   if (file.size === 0) {
     errorMessage.value = 'Файл пуст'
     return
   }
-
 
   try {
     const buffer = await file.arrayBuffer()
@@ -54,7 +55,7 @@ const handleFileChange = async (event: Event) => {
       return
     }
 
-    emit('decoded', result)
+    emit('decoded', result, buffer, file.name)
   } catch {
     errorMessage.value = 'Не удалось обработать FIT-файл'
   }
