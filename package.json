@@ -27,7 +27,9 @@
   "type": "module",
   "dependencies": {
     "@garmin/fitsdk": "^21.223.0",
-    "vue": "^3.5.47"
+    "echarts": "^6.1.0",
+    "vue": "^3.5.47",
+    "vue-echarts": "^8.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

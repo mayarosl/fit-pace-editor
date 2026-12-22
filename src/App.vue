@@ -4,43 +4,29 @@
     <p class="text-secondary">Редактор темпа беговых тренировок</p>
 
     <FitFileUpload v-if="!fitData" @decoded="handleDecoded" />
-
-    <template v-else>
-      <button class="button" @click="fitData = null">
-        Выбрать другой файл
-      </button>
-
-      <FitActivitySummary
-        v-if="fitData.messages.sessionMesgs?.[0]"
-        :session="fitData.messages.sessionMesgs[0]"
-      />
-
-      <button
-        class="button"
-        :aria-expanded="showRawData"
-        @click="showRawData = !showRawData"
-      >
-        {{ showRawData ? 'Скрыть исходные данные' : 'Исходные данные FIT' }}
-      </button>
-
-      <FitDataViewer v-if="showRawData" :data="fitData.messages" />
-    </template>
+    <FitActivityEditor
+      v-else
+      :fit-data="fitData"
+      @select-file="fitData = null"
+    />
   </main>
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue'
+import { shallowRef } from 'vue'
 import FitFileUpload from './components/FitFileUpload.vue'
-import FitDataViewer from './components/FitDataViewer.vue'
-import FitActivitySummary from './components/FitActivitySummary.vue'
-import { decodeFit } from './services/fitDecoder'
+import FitActivityEditor from './components/FitActivityEditor.vue'
+import type { decodeFit } from './services/fitDecoder'
+import type { ExportSource } from './types/fitExport'
 
-const showRawData = ref(false)
-const fitData = shallowRef<ReturnType<typeof decodeFit> | null>(null)
+const fitData = shallowRef<ExportSource | null>(null)
 
-const handleDecoded = (result: ReturnType<typeof decodeFit>) => {
-  showRawData.value = false
-  fitData.value = result
+const handleDecoded = (
+  result: ReturnType<typeof decodeFit>,
+  buffer: ArrayBuffer,
+  name: string,
+) => {
+  fitData.value = { messages: result.messages, buffer, name }
 }
 </script>
 

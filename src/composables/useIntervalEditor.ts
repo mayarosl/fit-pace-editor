@@ -1,0 +1,40 @@
+import { computed, ref, type ComputedRef } from 'vue'
+import type { DistanceOverrides, Splits } from '@/types/intervals'
+import {
+  applyDistanceOverrides,
+  calculateTotalDistance,
+  getWorkoutIntervals,
+} from '@/utils/intervals'
+
+export function useIntervalEditor(splits: ComputedRef<Splits>) {
+  const overrides = ref<DistanceOverrides>({})
+  const originalIntervals = computed(() => getWorkoutIntervals(splits.value))
+  const editedIntervals = computed(() =>
+    applyDistanceOverrides(originalIntervals.value, overrides.value),
+  )
+  const originalTotalDistance = computed(() =>
+    calculateTotalDistance(
+        originalIntervals.value.map((row) => row.originalDistanceMeters),
+    ),
+  )
+  const totalDistance = computed(() =>
+    calculateTotalDistance(editedIntervals.value.map((row) => row.distanceMeters)),
+  )
+
+  function updateDistance(id: number, meters: number | undefined) {
+    if (meters === undefined) delete overrides.value[id]
+    else overrides.value[id] = meters
+  }
+
+  function resetChanges() {
+    overrides.value = {}
+  }
+
+  return {
+    editedIntervals,
+    originalTotalDistance,
+    totalDistance,
+    updateDistance,
+    resetChanges,
+  }
+}

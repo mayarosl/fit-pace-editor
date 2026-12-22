@@ -1,0 +1,47 @@
+@use '../app-variables' as *;
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+
+  th,
+  td {
+    padding: $space-sm $space-lg;
+    text-align: right;
+    border-bottom: 1px solid rgba($color-primary, 0.15);
+
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  th {
+    font-weight: 500;
+    background-color: rgba($color-primary, 0.05);
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:hover {
+    background-color: rgba($color-primary, 0.05);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  th.data-table__editable {
+    background-color: rgba($color-primary, 0.12);
+  }
+
+  td.data-table__editable {
+    background-color: rgba($color-primary, 0.06);
+  }
+}
