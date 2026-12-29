@@ -121,7 +121,6 @@ const option = computed<EChartsOption>(() => ({
 </script>
 
 <style scoped lang="scss">
-
 .chart {
   margin: $space-xl 0;
   padding: $space-lg;
