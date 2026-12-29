@@ -14,11 +14,13 @@ export function useIntervalEditor(splits: ComputedRef<Splits>) {
   )
   const originalTotalDistance = computed(() =>
     calculateTotalDistance(
-        originalIntervals.value.map((row) => row.originalDistanceMeters),
+      originalIntervals.value.map((row) => row.originalDistanceMeters),
     ),
   )
   const totalDistance = computed(() =>
-    calculateTotalDistance(editedIntervals.value.map((row) => row.distanceMeters)),
+    calculateTotalDistance(
+      editedIntervals.value.map((row) => row.distanceMeters),
+    ),
   )
 
   function updateDistance(id: number, meters: number | undefined) {

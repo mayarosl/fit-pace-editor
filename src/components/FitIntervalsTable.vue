@@ -13,7 +13,9 @@
             <th>Время</th>
             <th>Исходная<br />дистанция, км</th>
             <th>Исходный<br />темп, мин/км</th>
-            <th class="intervals-table__editable">Фактическая<br />дистанция, км</th>
+            <th class="intervals-table__editable">
+              Фактическая<br />дистанция, км
+            </th>
             <th class="intervals-table__editable">Скорость,<br />км/ч</th>
             <th>Новый<br />темп, мин/км</th>
           </tr>
@@ -24,7 +26,11 @@
             <td>{{ formatDuration(interval.durationSeconds) }}</td>
             <td>{{ formatDistance(interval.originalDistanceMeters) }}</td>
             <td>{{ formatPace(interval.originalSpeed) }}</td>
-            <td v-for="field in fields" :key="field.unit" class="data-table__editable">
+            <td
+              v-for="field in fields"
+              :key="field.unit"
+              class="data-table__editable"
+            >
               <input
                 type="text"
                 inputmode="decimal"
