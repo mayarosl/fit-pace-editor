@@ -1,3 +1,4 @@
+import { speedProfiles, speedFactors, type Profile } from './boundarySpeed'
 import { Utils, type FitMessages } from '@garmin/fitsdk'
 import type { EditableInterval } from '@/types/intervals'
 import type { Correction, Sample } from '@/types/fitExport'
@@ -74,10 +75,27 @@ function activeWindows(messages: FitMessages, start: number, end: number) {
   return windows
 }
 
+/** Каденс и прирост дистанции служат признаками движения при нулевой скорости. */
+function hasMovement(
+  record: NonNullable<FitMessages['recordMesgs']>[number],
+  previousDistance: number | undefined,
+  uninterrupted: boolean,
+) {
+  return (
+    (record.cadence ?? 0) > 0 ||
+    (uninterrupted && (record.distance ?? 0) > (previousDistance ?? Infinity))
+  )
+}
+
+function recordSpeed(record: NonNullable<FitMessages['recordMesgs']>[number]) {
+  return nonnegative(record.enhancedSpeed ?? record.speed)
+}
+
 function buildSamples(messages: FitMessages) {
   const { windows, duration, start, end } = timerWindows(messages)
   const records = messages.recordMesgs ?? []
   ensure(records.length > 1, 'Недостаточно записей скорости.')
+  let previousDistance: number | undefined
   let previous = start,
     elapsed = 0,
     windowIndex = 0
@@ -94,7 +112,14 @@ function buildSamples(messages: FitMessages) {
       if (b > time) break
       windowIndex++
     }
-    const speed = nonnegative(record.enhancedSpeed ?? record.speed)
+    const speed = recordSpeed(record)
+    const paused = index > 0 && seconds === 0
+    const movement = hasMovement(
+      record,
+      previousDistance,
+      seconds === time - previous,
+    )
+    previousDistance = paused ? undefined : record.distance
     elapsed += seconds
     previous = time
     return {
@@ -102,7 +127,8 @@ function buildSamples(messages: FitMessages) {
       seconds,
       speed,
       distance: 0,
-      paused: index > 0 && seconds === 0,
+      paused,
+      movement,
     }
   })
   ensure(
@@ -157,20 +183,23 @@ function alignTimer(segment: Sample[], active: number) {
 
 function correctSegment(
   segment: Sample[],
-  interval: EditableInterval,
-  base: number,
+  target: number,
+  { base, profile }: { base: number; profile: Profile },
 ) {
-  const target = nonnegative(interval.distanceMeters)
-  const integral = segment.reduce((sum, r) => sum + r.speed * r.seconds, 0)
+  const { moving, replacement, factor, spikes } = speedFactors(
+    segment,
+    profile,
+    target,
+  )
   ensure(
-    !target || integral > 0,
+    !target || moving > 0,
     'Нельзя распределить дистанцию при нулевой скорости.',
   )
-  const factor = target === 0 ? 0 : target / integral
   let distance = base
   let normalized = false
   for (const sample of segment) {
-    const speed = sample.paused ? 0 : sample.speed * factor
+    const scaled = sample.paused ? 0 : sample.speed * factor
+    const speed = spikes.has(sample) ? replacement : scaled
     if (Math.abs(speed - sample.speed) > 1e-10) normalized = true
     sample.speed = speed
     distance += speed * sample.seconds
@@ -197,11 +226,12 @@ export function correctActivity(
   )
   // Границы записаны в целых секундах, таймер этапа точнее.
   // Согласуем время с кругами, сохраняя паузы и относительные веса отсчётов.
+  const segments = bounds.map(({ first, next }) => samples.slice(first, next))
+  const profiles = speedProfiles(intervals, segments)
   let total = 0
   let elapsed = 0
-  bounds.forEach(({ first, next }, i) => {
+  segments.forEach((segment, i) => {
     const interval = intervals[i]
-    const segment = samples.slice(first, next)
     const seconds = positive(interval.durationSeconds)
     const active = i === intervals.length - 1 ? duration - elapsed : seconds
     ensure(
@@ -212,8 +242,8 @@ export function correctActivity(
     elapsed += active
     const { target, normalized: changed } = correctSegment(
       segment,
-      interval,
-      total,
+      nonnegative(interval.distanceMeters),
+      { base: total, profile: profiles[i] },
     )
     if (!interval.isModified && changed) normalized.push(i + 1)
     total += target

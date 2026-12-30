@@ -335,3 +335,37 @@ test('Пустая сводка требует точного numSplits и со�
     assert.throws(() => exportFit(source, edit(source, 14)), /пустой сводки/)
   }
 })
+
+test('Лучший темп совпадает с максимумом сессии после округления FIT', async () => {
+  const { module } = await runnerImport('./src/utils/formatters.ts')
+  const source = fixture()
+  const records = source.messages.recordMesgs
+  const correction = edit(source, 1.167)
+  const { originalBest, correctedBest } = getPaceSeries(records, correction)
+  const saved = read(exportFit(source, correction))
+  assert.equal(originalBest, '05:33')
+  assert.equal(
+    correctedBest,
+    module.formatPace(saved.sessionMesgs[0].enhancedMaxSpeed),
+  )
+  assert.equal(correctedBest, getPaceSeries(saved.recordMesgs).originalBest)
+  assert.equal(getPaceSeries(records).correctedBest, module.missingValue)
+  assert.equal(getPaceSeries(records, edit(source, 0)).correctedBest, '—')
+  assert.equal(
+    getPaceSeries([{ speed: 0 }, {}, { speed: Infinity }]).originalBest,
+    '—',
+  )
+})
+
+test('Ошибка пересчёта оставляет только исходную серию и исходный лучший темп', () => {
+  const { messages } = fixture()
+  const rows = getWorkoutIntervals(messages.splitMesgs)
+  messages.sessionMesgs[0].totalTimerTime = 0
+  const result = preview(messages, applyDistanceOverrides(rows, { 0: 14 }))
+  assert.ok(result.error)
+  const chart = getPaceSeries(messages.recordMesgs, result.correction)
+  assert.equal(chart.originalBest, '05:33')
+  assert.equal(chart.original.length, messages.recordMesgs.length)
+  assert.equal(chart.correctedBest, '—')
+  assert.deepEqual(chart.corrected, [])
+})

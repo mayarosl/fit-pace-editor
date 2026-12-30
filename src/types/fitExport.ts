@@ -4,6 +4,7 @@ export interface Sample {
   time: number
   seconds: number
   paused: boolean
+  movement?: boolean
   speed: number
   distance: number
 }

@@ -125,7 +125,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  updateDistance: [id: number, meters: number | undefined]
+  updateDistance: [id: number, meters: number | undefined, unit?: InputUnit]
   resetChanges: []
   invalid: [value: boolean]
 }>()
@@ -188,6 +188,7 @@ function onInput(interval: EditableInterval, unit: InputUnit, event: Event) {
     'updateDistance',
     id,
     sameDistance(meters, interval.originalDistanceMeters) ? undefined : meters,
+    unit,
   )
 }
 
