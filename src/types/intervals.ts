@@ -21,4 +21,5 @@ export interface EditableInterval extends WorkoutInterval {
   readonly distanceMeters: number | undefined
   readonly speed: number | undefined
   readonly isModified: boolean
+  readonly constantSpeed?: boolean
 }

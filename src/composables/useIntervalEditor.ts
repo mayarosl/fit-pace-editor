@@ -4,13 +4,20 @@ import {
   applyDistanceOverrides,
   calculateTotalDistance,
   getWorkoutIntervals,
+  type InputUnit,
 } from '@/utils/intervals'
 
 export function useIntervalEditor(splits: ComputedRef<Splits>) {
   const overrides = ref<DistanceOverrides>({})
+  const constant = ref(new Set<number>())
   const originalIntervals = computed(() => getWorkoutIntervals(splits.value))
   const editedIntervals = computed(() =>
-    applyDistanceOverrides(originalIntervals.value, overrides.value),
+    applyDistanceOverrides(originalIntervals.value, overrides.value).map(
+      (row) => ({
+        ...row,
+        constantSpeed: constant.value.has(row.id),
+      }),
+    ),
   )
   const originalTotalDistance = computed(() =>
     calculateTotalDistance(
@@ -23,13 +30,20 @@ export function useIntervalEditor(splits: ComputedRef<Splits>) {
     ),
   )
 
-  function updateDistance(id: number, meters: number | undefined) {
+  function updateDistance(
+    id: number,
+    meters: number | undefined,
+    unit?: InputUnit,
+  ) {
+    if (unit === 'km/h' && meters !== undefined) constant.value.add(id)
+    else constant.value.delete(id)
     if (meters === undefined) delete overrides.value[id]
     else overrides.value[id] = meters
   }
 
   function resetChanges() {
     overrides.value = {}
+    constant.value.clear()
   }
 
   return {

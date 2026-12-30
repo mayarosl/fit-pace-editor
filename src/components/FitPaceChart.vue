@@ -2,6 +2,18 @@
   <section class="card chart">
     <h2>Темп тренировки, мин/км</h2>
 
+    <dl class="best-pace">
+      <div v-for="metric in bestPaces" :key="metric.label">
+        <dt class="text-secondary">{{ metric.label }}</dt>
+        <dd>
+          <span class="text-highlight">{{ metric.value }}</span>
+          <span v-if="metric.value !== missingValue" class="text-secondary"
+            >мин/км</span
+          >
+        </dd>
+      </div>
+    </dl>
+
     <VChart class="pace-chart" :option="option" autoresize />
   </section>
 </template>
@@ -38,6 +50,11 @@ const { records, correction } = defineProps<{
 
 const series = computed(() => getPaceSeries(records, correction))
 
+const bestPaces = computed(() => [
+  { label: 'Исходный лучший темп', value: series.value.originalBest },
+  { label: 'Исправленный лучший темп', value: series.value.correctedBest },
+])
+
 function tooltipTime(seconds: unknown) {
   const time = formatDuration(typeof seconds === 'number' ? seconds : null)
   if (time === missingValue) return missingValue
@@ -52,7 +69,10 @@ function tooltipPace(secondsPerKm: unknown) {
 
 const option = computed<EChartsOption>(() => ({
   animation: false,
-  legend: { top: 0 },
+  legend: {
+    top: 0,
+    data: correction ? ['Исходный', 'Исправленный'] : ['Исходный'],
+  },
   grid: { top: 48 },
   tooltip: {
     trigger: 'axis',
@@ -129,6 +149,23 @@ const option = computed<EChartsOption>(() => ({
     margin: 0;
   }
 }
+
+.best-pace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-lg $space-xl;
+  margin: $space-lg 0;
+  font-size: $font-size-sm;
+
+  dd {
+    display: flex;
+    align-items: baseline;
+    gap: $space-sm;
+    margin: $space-sm 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .pace-chart {
   height: 320px;
 }

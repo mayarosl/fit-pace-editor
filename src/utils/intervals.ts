@@ -81,14 +81,16 @@ function calculateSpeed(meters: number, seconds?: number): number | undefined {
   return measurement(meters / seconds)
 }
 
-// Несколько единиц машинной точности покрывают погрешность перевода единиц.
+/** Относительный допуск для погрешности перевода единиц и обратного пересчёта. */
+export function sameMeasurement(a: number, b: number) {
+  return (
+    Math.abs(a - b) <= 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))
+  )
+}
+
 // Даже на максимальной дистанции FIT допуск намного меньше шага 0,01 м.
 export function sameDistance(meters: number, original: number | undefined) {
-  if (original === undefined) return false
-  return (
-    Math.abs(meters - original) <=
-    4 * Number.EPSILON * Math.max(meters, original)
-  )
+  return original !== undefined && sameMeasurement(meters, original)
 }
 
 /**
