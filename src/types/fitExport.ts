@@ -24,8 +24,8 @@ export interface Metrics {
 export interface ActivityTotals {
   session: Metrics[]
   lap: Metrics[]
-  split: Metrics[]
-  splitSummary: Metrics[]
+  split: (Metrics | null)[]
+  splitSummary: (Metrics | null)[]
 }
 
 export interface ExportSource {

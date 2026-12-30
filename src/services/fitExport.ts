@@ -40,7 +40,8 @@ function speedFields(row: BinaryMessage, names: string[], speed: number) {
   return changes
 }
 
-function summaryFields(row: BinaryMessage, metric: Metrics) {
+function summaryFields(row: BinaryMessage, metric: Metrics | null) {
+  if (metric === null) return new Map<string, number>()
   const changes = speedFields(
     row,
     ['avgSpeed', 'enhancedAvgSpeed'],
@@ -156,7 +157,10 @@ function checkTotals(
       (saved?.length ?? 0) === expected.length,
       'Изменилось число итоговых сообщений.',
     )
-    saved?.forEach((row, i) => checkSummary(row, expected[i]))
+    saved?.forEach((row, i) => {
+      const metric = expected[i]
+      if (metric !== null) checkSummary(row, metric)
+    })
   }
   checkSums(messages, correction.total)
 }

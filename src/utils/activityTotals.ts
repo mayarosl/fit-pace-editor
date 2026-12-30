@@ -21,6 +21,16 @@ function maxSpeed(rows: Sample[]) {
   return rows.reduce((max, s) => Math.max(max, s.speed), 0)
 }
 
+function isEmptyAuxiliary(row: SplitMesg) {
+  return (
+    String(row.splitType).startsWith('rwd') &&
+    row.totalTimerTime === 0 &&
+    row.totalDistance === undefined &&
+    row.avgSpeed === undefined &&
+    row.maxSpeed === undefined
+  )
+}
+
 // Round shared boundaries once so adjacent totals telescope exactly.
 function splitTotals(rows: SplitMesg[], samples: Sample[]) {
   const groups = new Map<string, number[]>()
@@ -33,13 +43,18 @@ function splitTotals(rows: SplitMesg[], samples: Sample[]) {
     if (!groups.has(group)) groups.set(group, [])
     groups.get(group)!.push(i)
   })
-  const totals: Metrics[] = []
+  const totals: ActivityTotals['split'] = []
   for (const ids of groups.values()) {
     const ordered = ids.map((i) => rows[i])
-    const bounds = ranges(ordered, samples)
+    const bounds = ranges(ordered, samples, isEmptyAuxiliary)
     ensure(bounds.at(-1)?.next === samples.length, 'Неполная группа этапов.')
     let previous = 0
     bounds.forEach(({ first, next }, i) => {
+      if (first === next) {
+        // Сохраняем индекс сообщения для бинарной записи и подсчёта numSplits.
+        totals[ids[i]] = null
+        return
+      }
       const end = cm(samples[next - 1].distance)
       totals[ids[i]] = metrics(
         (end - previous) / 100,
@@ -52,16 +67,29 @@ function splitTotals(rows: SplitMesg[], samples: Sample[]) {
   return totals
 }
 
-function summaries(messages: FitMessages, totals: Metrics[]) {
+function summaries(messages: FitMessages, totals: ActivityTotals['split']) {
   const splits = messages.splitMesgs ?? []
   return (messages.splitSummaryMesgs ?? []).map((summary) => {
-    const group = totals.filter(
+    const members = totals.filter(
       (_, i) => splits[i].splitType === summary.splitType,
     )
     ensure(
-      group.length && group.length === summary.numSplits,
+      members.length && members.length === summary.numSplits,
       'Количество этапов не совпадает со сводкой.',
     )
+    const group = members.filter((row) => row !== null)
+    if (group.length === 0) {
+      // Только допустимые пустые rwd-этапы получают null в splitTotals.
+      const { totalDistance, maxDistance, avgSpeed, maxSpeed } = summary
+      ensure(
+        summary.totalTimerTime === 0 &&
+          [totalDistance, maxDistance, avgSpeed, maxSpeed].every(
+            (value) => value === undefined || value === 0,
+          ),
+        'Несогласованные показатели пустой сводки.',
+      )
+      return null
+    }
     const distance = group.reduce((sum, row) => sum + cm(row.distance), 0) / 100
     const maximum = group.reduce((max, row) => Math.max(max, row.maximum), 0)
     const longest = group.reduce((max, row) => Math.max(max, row.distance), 0)
@@ -74,6 +102,34 @@ function endOfLap(samples: Sample[], index: number, extra: number) {
   return cm(base + extra * (samples[index]?.speed ?? 0))
 }
 
+// После автокруга по дистанции следующий круг может начаться с записи
+// сразу после пересечения порога. Проверяем это по исходным данным.
+function confirmedAutoLap(messages: FitMessages, index: number, start: number) {
+  const laps = messages.lapMesgs!
+  if (laps[index - 1]?.lapTrigger !== 'distance') return false
+  const target = laps
+    .slice(0, index)
+    .reduce((sum, lap) => sum + cm(lap.totalDistance ?? NaN), 0)
+  const records = messages.recordMesgs!
+  const crossing = records.findIndex((row) => cm(row.distance ?? NaN) >= target)
+  if (crossing < 1 || crossing + 1 >= records.length) return false
+  return (
+    timeOf(records[crossing].timestamp) === start - 1 &&
+    timeOf(records[crossing + 1].timestamp) === start
+  )
+}
+
+function checkLapStart(messages: FitMessages, index: number, elapsed: number) {
+  const start = timeOf(messages.lapMesgs![index].startTime)
+  const difference =
+    start - timeOf(messages.sessionMesgs![0].startTime) - elapsed
+  if (Math.abs(difference) <= 1) return
+  ensure(
+    Math.abs(difference - 1) <= 1 && confirmedAutoLap(messages, index, start),
+    'Границы кругов не согласованы.',
+  )
+}
+
 function lapTotals(messages: FitMessages, samples: Sample[]) {
   const laps = messages.lapMesgs ?? []
   const session = messages.sessionMesgs![0]
@@ -83,11 +139,7 @@ function lapTotals(messages: FitMessages, samples: Sample[]) {
     previous = 0,
     sampleStart = 0
   return laps.map((lap, i) => {
-    ensure(
-      Math.abs(timeOf(lap.startTime) - timeOf(session.startTime) - elapsed) <=
-        1,
-      'Границы кругов не согласованы.',
-    )
+    checkLapStart(messages, i, elapsed)
     elapsed += positive(lap.totalElapsedTime)
     active += positive(lap.totalTimerTime)
     if (i === laps.length - 1) {

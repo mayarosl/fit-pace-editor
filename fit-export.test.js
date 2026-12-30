@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Decoder, Encoder, Stream } from '@garmin/fitsdk'
 import { runnerImport } from 'vite'
+import { fixture, read } from './fit-export.fixture.js'
 
 const {
   module: { preview, exportFit },
@@ -12,90 +12,6 @@ const {
 const {
   module: { getPaceSeries },
 } = await runnerImport('./src/utils/paceChart.ts')
-
-function read(buffer) {
-  const decoder = new Decoder(Stream.fromArrayBuffer(buffer))
-  assert(decoder.checkIntegrity())
-  const { messages, errors } = decoder.read({ includeUnknownData: true })
-  assert.deepEqual(errors, [])
-  return messages
-}
-
-function fixture({ clockTime, splitDistance = 7 } = {}) {
-  const start = 1100000000
-  const encoder = new Encoder()
-  encoder.onMesg(0, { type: 'activity', manufacturer: 1, timeCreated: start })
-  if (clockTime !== undefined) encoder.onMesg(2, { clockTime })
-  encoder.onMesg(21, { timestamp: start, event: 'timer', eventType: 'start' })
-  encoder.onMesg(21, {
-    timestamp: start + 2,
-    event: 'timer',
-    eventType: 'stop',
-  })
-  encoder.onMesg(21, {
-    timestamp: start + 3,
-    event: 'timer',
-    eventType: 'start',
-  })
-  encoder.onMesg(21, {
-    timestamp: start + 4,
-    event: 'timer',
-    eventType: 'stopAll',
-  })
-  const speeds = [0, 2, 3, 0, 2]
-  speeds.forEach((enhancedSpeed, i) =>
-    encoder.onMesg(20, {
-      timestamp: start + i,
-      distance: [0, 2, 5, 5, 7][i],
-      enhancedSpeed,
-      heartRate: 120 + i,
-    }),
-  )
-  const common = {
-    timestamp: start + 4,
-    startTime: start,
-    totalTimerTime: 3,
-    totalElapsedTime: 4,
-    totalDistance: 7,
-  }
-  encoder.onMesg(312, {
-    ...common,
-    totalDistance: splitDistance,
-    splitType: 'intervalActive',
-    avgSpeed: 2.333,
-    maxSpeed: 3,
-    endTime: start + 4,
-  })
-  encoder.onMesg(313, {
-    timestamp: start + 4,
-    startTime: start,
-    splitType: 'intervalActive',
-    totalTimerTime: 3,
-    totalDistance: 7,
-    avgSpeed: 2.333,
-    numSplits: 1,
-    maxDistance: 7,
-    maxSpeed: 3,
-  })
-  encoder.onMesg(19, {
-    ...common,
-    enhancedAvgSpeed: 2.333,
-    enhancedMaxSpeed: 3,
-  })
-  encoder.onMesg(18, {
-    ...common,
-    enhancedAvgSpeed: 2.333,
-    enhancedMaxSpeed: 3,
-  })
-  encoder.onMesg(34, {
-    timestamp: start + 4,
-    localTimestamp: start + 10804,
-    totalTimerTime: 3,
-    numSessions: 1,
-  })
-  const { buffer } = Uint8Array.from(encoder.close())
-  return { buffer, messages: read(buffer) }
-}
 
 function edit(source, distance) {
   const rows = getWorkoutIntervals(source.messages.splitMesgs)
@@ -246,4 +162,176 @@ test('Заполненный clockTime по-прежнему блокирует 
     () => exportFit(source, undefined, 60),
     /Неизвестное назначение времени: deviceSettings\.clockTime/,
   )
+})
+
+function withAuxiliary(empty = {}, numSplits = 4) {
+  return fixture({
+    auxiliary(encoder, start) {
+      const splitType = 'rwdRun'
+      const active = {
+        splitType,
+        totalDistance: 5,
+        totalTimerTime: 2,
+        avgSpeed: 2.5,
+        maxSpeed: 3,
+      }
+      const idle = { splitType, totalTimerTime: 0 }
+      encoder.onMesg(312, { ...active, startTime: start, endTime: start + 2 })
+      // Общая точка принадлежит следующему этапу.
+      encoder.onMesg(312, {
+        ...idle,
+        startTime: start + 3,
+        endTime: start + 3,
+        ...empty,
+      })
+      encoder.onMesg(312, {
+        ...active,
+        startTime: start + 3,
+        endTime: start + 4,
+        totalDistance: 2,
+        totalTimerTime: 1,
+        avgSpeed: 2,
+        maxSpeed: 2,
+      })
+      encoder.onMesg(312, { ...idle, startTime: start + 5, endTime: start + 5 })
+      encoder.onMesg(313, {
+        splitType,
+        numSplits,
+        totalTimerTime: 3,
+        totalDistance: 7,
+        avgSpeed: 2.333,
+        maxSpeed: 3,
+        maxDistance: 5,
+      })
+    },
+  })
+}
+
+test('Пустые rwd внутри и после тренировки сохраняются и входят в numSplits', () => {
+  const source = withAuxiliary()
+  const saved = read(exportFit(source, edit(source, 14)))
+  const splits = saved.splitMesgs
+  for (const index of [1, 3])
+    assert.deepEqual(splits[index], source.messages.splitMesgs[index])
+  assert.deepEqual(
+    splits.map((row) => row.totalDistance),
+    [10, undefined, 4, undefined, 14],
+  )
+  const [summary] = saved.splitSummaryMesgs
+  assert.equal(summary.numSplits, 4)
+  assert.equal(summary.totalDistance, 14)
+  assert.equal(summary.avgSpeed, 4.667)
+  assert.equal(summary.maxSpeed, 6)
+  assert.equal(summary.maxDistance, 10)
+})
+
+test('Пустой диапазон с временем или заполненными полями блокирует экспорт', () => {
+  for (const fields of [
+    { totalTimerTime: 1 },
+    { totalDistance: 0 },
+    { avgSpeed: 0 },
+    { maxSpeed: 0 },
+  ]) {
+    const source = withAuxiliary(fields)
+    assert.throws(
+      () => exportFit(source, edit(source, 14)),
+      /Этап без записей скорости/,
+    )
+  }
+})
+
+test('Сводка с числом только непустых этапов отклоняется', () => {
+  const source = withAuxiliary({}, 2)
+  assert.throws(() => exportFit(source, edit(source, 14)), /Количество этапов/)
+})
+
+test('Автокруг после порога дистанции требует подтверждения записями', () => {
+  const source = fixture()
+  const { messages } = source
+  const [lap] = messages.lapMesgs
+  const first = {
+    ...lap,
+    lapTrigger: 'distance',
+    totalDistance: 5,
+    totalElapsedTime: 1.9,
+    totalTimerTime: 1.9,
+  }
+  const second = {
+    ...lap,
+    startTime: messages.recordMesgs[3].timestamp,
+    totalElapsedTime: 2.1,
+    totalTimerTime: 1.1,
+  }
+  messages.lapMesgs = [first, second]
+  const correction = edit(source, 14)
+  return runnerImport('./src/utils/activityTotals.ts').then(
+    ({ module: { getTotals } }) => {
+      assert.equal(getTotals(messages, correction).lap.length, 2)
+      first.totalDistance = 6
+      assert.throws(() => getTotals(messages, correction), /Границы кругов/)
+      first.totalDistance = 5
+      first.lapTrigger = 'manual'
+      assert.throws(() => getTotals(messages, correction), /Границы кругов/)
+    },
+  )
+})
+
+function withEmptySummary(fields = {}) {
+  return fixture({
+    auxiliary(encoder, start) {
+      encoder.onMesg(312, {
+        splitType: 'rwdRun',
+        startTime: start,
+        endTime: start + 4,
+        totalTimerTime: 3,
+        totalDistance: 7,
+        avgSpeed: 2.333,
+      })
+      for (const time of [start + 5, start + 6]) {
+        encoder.onMesg(312, {
+          splitType: 'rwdWalk',
+          startTime: time,
+          endTime: time,
+          totalTimerTime: 0,
+        })
+      }
+      encoder.onMesg(313, {
+        splitType: 'rwdWalk',
+        numSplits: 2,
+        totalTimerTime: 0,
+        ...fields,
+      })
+    },
+  })
+}
+
+test('Сводка только из пустых rwd сохраняется без пересчёта', () => {
+  for (const fields of [{}, { totalDistance: 0, maxDistance: 0 }]) {
+    const source = withEmptySummary(fields)
+    const saved = read(exportFit(source, edit(source, 14)))
+    assert.deepEqual(
+      saved.splitSummaryMesgs[0],
+      source.messages.splitSummaryMesgs[0],
+    )
+    assert.equal(saved.splitSummaryMesgs[1].totalDistance, 14)
+    assert.equal(saved.splitMesgs[0].totalDistance, 14)
+  }
+})
+
+test('Пустая сводка требует точного numSplits и согласованных показателей', () => {
+  const wrongCount = withEmptySummary({ numSplits: 1 })
+  assert.throws(
+    () => exportFit(wrongCount, edit(wrongCount, 14)),
+    /Количество этапов/,
+  )
+  for (const field of [
+    'totalTimerTime',
+    'totalDistance',
+    'maxDistance',
+    'avgSpeed',
+    'maxSpeed',
+  ]) {
+    const source = withEmptySummary({ [field]: 1 })
+    assert.throws(() => exportFit(source, edit(source, 14)), /пустой сводки/)
+  }
 })
