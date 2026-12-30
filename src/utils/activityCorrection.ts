@@ -113,7 +113,19 @@ function buildSamples(messages: FitMessages) {
 }
 
 type Bounds = Partial<Pick<EditableInterval, 'startTime' | 'endTime'>>
-export function ranges(rows: Bounds[], samples: Sample[]) {
+export function ranges<T extends Bounds>(
+  rows: T[],
+  samples: Sample[],
+  allowEmpty: (row: T) => boolean = () => false,
+) {
+  function inRange(index: number, end: number, following: number) {
+    return (
+      index < samples.length &&
+      samples[index].time <= end &&
+      samples[index].time < following
+    )
+  }
+
   let next = 0
   return rows.map((row, i) => {
     const start = timeOf(row.startTime),
@@ -122,18 +134,12 @@ export function ranges(rows: Bounds[], samples: Sample[]) {
       i + 1 < rows.length ? timeOf(rows[i + 1].startTime) : Infinity
     ensure(start <= end && end <= following, 'Пересекающиеся границы этапов.')
     const first = next
-    ensure(first < samples.length, 'Нет записей этапа.')
     ensure(
-      samples[first].time >= start,
+      first === samples.length || samples[first].time >= start,
       'Запись между этапами или вне их границ.',
     )
-    while (
-      next < samples.length &&
-      samples[next].time <= end &&
-      samples[next].time < following
-    )
-      next++
-    ensure(first < next, 'Этап без записей скорости.')
+    while (inRange(next, end, following)) next++
+    if (first === next) ensure(allowEmpty(row), 'Этап без записей скорости.')
     return { first, next }
   })
 }
